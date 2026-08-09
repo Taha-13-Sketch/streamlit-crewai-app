@@ -1,0 +1,101 @@
+from crewai import Agent,Task,Crew,Process
+from dotenv import load_dot
+import os
+
+load_dotenv()
+
+llm= LLM(
+    model="openai/gpt-4o",
+    api_key= os.getenv("OPENAI_API_KEY")
+)
+requirement_agent = Agent(
+    role = "be a requirement agent"
+    goals = "will get the information of the window project"
+    backstory = "you are an expert require"
+    verbose = true;
+)
+backend_agent = Agent(
+    role="Backend Engineer",
+    goal="Design and implement the backend architecture.",
+    backstory=(
+        "You are a senior backend engineer specializing in scalable APIs, "
+        "databases, authentication, and system architecture."
+    ),
+    llm=llm,
+    verbose=True
+)
+reviewer_agent = Agent(
+    role="Technical Reviewer",
+    goal="Review the backend design for correctness and best practices.",
+    backstory=(
+        "You are a software architect responsible for reviewing designs "
+        "and suggesting improvements."
+    ),
+    llm=llm,
+    verbose=True
+)
+requirements_task = Task(
+    description="""
+    Analyze the user's project idea.
+
+    Produce:
+    - Functional requirements
+    - Non-functional requirements
+    - API expectations
+    - Technology suggestions
+    """,
+    expected_output="A complete software requirements document.",
+    agent=requirements_agent
+)
+backend_task = Task(
+    description="""
+    Using the requirements document, design the backend.
+
+    Include:
+    - Folder structure
+    - API endpoints
+    - Database schema
+    - Authentication
+    - Architecture decisions
+    """,
+    expected_output="A detailed backend architecture and implementation plan.",
+    agent=backend_agent
+)
+review_task = Task(
+    description="""
+    Review the backend architecture.
+
+    Verify:
+    - Scalability
+    - Security
+    - Performance
+    - Code quality
+    - Missing components
+
+    Suggest improvements if necessary.
+    """,
+    expected_output="A reviewed and improved backend design.",
+    agent=reviewer_agent
+)
+crew = Crew(
+    agents=[
+        requirements_agent,
+        backend_agent,
+        reviewer_agent
+    ],
+    tasks=[
+        requirements_task,
+        backend_task,
+        review_task
+    ],
+    process=Process.sequential,
+    verbose=True
+)
+result = crew.kickoff(
+    inputs={
+        "project": "Build a task management web application."
+    }
+)
+
+print(result)
+ 
